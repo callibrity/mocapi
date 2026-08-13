@@ -45,3 +45,6 @@ logs/
 # Playwright dev-time artifacts
 .playwright-mcp/
 /devhost-*.png
+
+### MkDocs ###
+site/

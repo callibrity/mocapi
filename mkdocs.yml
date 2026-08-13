@@ -1,0 +1,106 @@
+site_name: Mocapi
+site_description: >-
+  An enterprise-grade Spring Boot framework for stateless Model Context
+  Protocol (MCP) servers in Java.
+site_url: https://callibrity.github.io/mocapi/
+repo_url: https://github.com/callibrity/mocapi
+repo_name: callibrity/mocapi
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+
+# Internal process artifacts stay out of the published site.
+exclude_docs: |
+  /plans/
+  /superpowers/
+  /adr/_template.md
+
+# Individual ADRs are reached through the ADR index, not the sidebar.
+not_in_nav: |
+  /adr/0*.md
+
+theme:
+  name: material
+  logo: assets/icon.svg
+  favicon: assets/icon-128.png
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+nav:
+  - Home: README.md
+  - Guides:
+      - Overview: guides/README.md
+      - Getting started:
+          - Writing Tools: guides/tools.md
+          - Writing Prompts: guides/prompts.md
+          - Writing Resources: guides/resources.md
+          - Configuration Reference: guides/configuration.md
+      - Interactivity:
+          - Interactive Tools: guides/interactive-tools.md
+          - Externalizing Metadata: guides/externalizing-metadata.md
+          - MCP Apps: guides/apps.md
+          - MCP Tasks: guides/tasks.md
+      - Extending mocapi:
+          - Extending mocapi: guides/extending-mocapi.md
+          - Customizers: guides/customizers.md
+          - Custom Parameter Resolvers: guides/parameter-resolvers.md
+          - Guards: guides/guards.md
+          - Bean Validation: guides/validation.md
+      - Security & Authorization:
+          - Securing your MCP server: guides/security.md
+          - OAuth2 Resource Server: guides/authorization.md
+      - Operations:
+          - Observability Overview: guides/observability.md
+          - Logging / MDC Correlation: guides/logging.md
+          - OpenTelemetry: guides/opentelemetry.md
+          - Audit: guides/audit.md
+          - Actuator Endpoint: guides/actuator.md
+          - Throughput & Saturation Testing: guides/performance/throughput-testing.md
+          - Performance Benchmarking: guides/performance/benchmarking.md
+          - Performance History: guides/performance/history.md
+  - Design:
+      - Overview: design/README.md
+      - Architecture Overview: design/architecture-overview.md
+      - Transports: design/transports.md
+      - Extension SPI: design/extension-spi.md
+      - Handlers: design/handlers.md
+      - Elicitation — MRTR Replay: design/elicitation-mrtr.md
+      - MCP Apps: design/apps.md
+      - MCP Tasks: design/tasks.md
+      - Authorization Model: design/authorization-model.md
+      - Observability Stack: design/observability-stack.md
+      - Native Image: design/native-image.md
+  - ADRs: adr/README.md
+  - Constitution: constitution.md
+  - Roadmap: roadmap.md
