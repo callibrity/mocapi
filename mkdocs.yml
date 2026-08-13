@@ -23,18 +23,21 @@ theme:
   name: material
   logo: assets/icon.svg
   favicon: assets/icon-128.png
+  font:
+    text: Instrument Sans
+  # Callibrity brand palette — defined in assets/stylesheets/callibrity.css
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: teal
-      accent: teal
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: teal
-      accent: teal
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
@@ -45,6 +48,9 @@ theme:
     - search.suggest
     - search.highlight
     - content.code.copy
+
+extra_css:
+  - assets/stylesheets/callibrity.css
 
 markdown_extensions:
   - admonition
