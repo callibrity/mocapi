@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
 ### Fixed
 
 - **Spring Boot 4.1 compatibility.** Boot 4.1 relocated
@@ -36,6 +38,12 @@ All notable changes to this project are documented in this file. The format is b
 
 - **methodical 0.10.0 → 0.14.0, ripcurl 2.12.0 → 2.13.0** (Specular
   0.6.0). Both carry the generic-type binding fix upstream.
+- **Maven wrapper.** The build now ships `./mvnw` (Maven 3.10.0).
+
+### Documentation
+
+- **Docs site.** The guides, design docs and ADRs are published to
+  GitHub Pages with MkDocs Material.
 
 ## [1.3.0] - 2026-08-04
 
@@ -1702,7 +1710,8 @@ the handler runs to completion).
 
 Initial public release on Maven Central.
 
-[Unreleased]: https://github.com/callibrity/mocapi/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/callibrity/mocapi/compare/1.4.0...HEAD
+[1.4.0]: https://github.com/callibrity/mocapi/releases/tag/1.4.0
 [1.3.0]: https://github.com/callibrity/mocapi/releases/tag/1.3.0
 [1.2.0]: https://github.com/callibrity/mocapi/releases/tag/1.2.0
 [1.1.0]: https://github.com/callibrity/mocapi/releases/tag/1.1.0
