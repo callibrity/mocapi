@@ -21,6 +21,7 @@ import com.github.victools.jsonschema.generator.FieldScope;
 import com.github.victools.jsonschema.generator.OptionPreset;
 import com.github.victools.jsonschema.generator.SchemaGenerator;
 import com.github.victools.jsonschema.generator.SchemaGeneratorConfigBuilder;
+import com.github.victools.jsonschema.generator.SchemaKeyword;
 import com.github.victools.jsonschema.generator.SchemaVersion;
 import com.github.victools.jsonschema.module.jackson.JacksonSchemaModule;
 import com.github.victools.jsonschema.module.jakarta.validation.JakartaValidationModule;
@@ -30,7 +31,8 @@ import jakarta.annotation.Nullable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Type;
-import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import org.apache.commons.lang3.reflect.TypeUtils;
 import tools.jackson.databind.ObjectMapper;
@@ -88,7 +90,7 @@ public class DefaultMethodSchemaGenerator implements MethodSchemaGenerator {
   }
 
   private ObjectNode generateInputSchemaFromRecord(Object targetObject, Parameter recordParam) {
-    Class<?> recordType = getRawType(recordParam.getParameterizedType(), targetObject.getClass());
+    Type recordType = resolveType(recordParam.getParameterizedType(), targetObject.getClass());
     var schema = generator.generateSchema(recordType);
     schema.remove(SCHEMA_PROPERTY_NAME);
     var mapper = generator.getConfig().getObjectMapper();
@@ -100,6 +102,10 @@ public class DefaultMethodSchemaGenerator implements MethodSchemaGenerator {
     schemaNode.set(PROPERTIES_PROPERTY, schema.get(PROPERTIES_PROPERTY));
     if (schema.has(REQUIRED_PROPERTY)) {
       schemaNode.set(REQUIRED_PROPERTY, schema.get(REQUIRED_PROPERTY));
+    }
+    var definitionsKeyword = definitionsKeyword();
+    if (schema.has(definitionsKeyword)) {
+      schemaNode.set(definitionsKeyword, schema.get(definitionsKeyword));
     }
     return schemaNode;
   }
@@ -115,20 +121,29 @@ public class DefaultMethodSchemaGenerator implements MethodSchemaGenerator {
     var propsNode = mapper.createObjectNode();
     var requiredNode = mapper.createArrayNode();
 
+    // One builder for all parameters, so a type used by several parameters (or several times
+    // within one) is hoisted into a single shared definitions node at the root of the schema,
+    // where its "#/$defs/..." references resolve.
+    var builder = generator.buildMultipleSchemaDefinitions();
+    var parameterSchemas = new LinkedHashMap<Parameter, ObjectNode>();
     var parameters = method.getParameters();
+    var genericParameterTypes = method.getGenericParameterTypes();
     var assigningType = targetObject.getClass();
-    var parameterTypes =
-        Arrays.stream(method.getGenericParameterTypes())
-            .map(t -> getRawType(t, assigningType))
-            .toArray(Class[]::new);
 
     for (int i = 0; i < parameters.length; i++) {
       var param = parameters[i];
-      if (McpToolContext.class.isAssignableFrom(parameterTypes[i])) {
+      if (McpToolContext.class.isAssignableFrom(
+          getRawType(genericParameterTypes[i], assigningType))) {
         continue;
       }
-      var paramSchemaNode = generator.generateSchema(parameterTypes[i]);
-      paramSchemaNode.remove(SCHEMA_PROPERTY_NAME);
+      var paramType = resolveType(genericParameterTypes[i], assigningType);
+      parameterSchemas.put(param, builder.createSchemaReference(paramType));
+    }
+    var definitions = builder.collectDefinitions(definitionsKeyword());
+
+    for (Map.Entry<Parameter, ObjectNode> entry : parameterSchemas.entrySet()) {
+      var param = entry.getKey();
+      var paramSchemaNode = entry.getValue();
       putIfNotNull(paramSchemaNode, "title", Parameters.titleOf(param));
       putIfNotNull(paramSchemaNode, "description", Parameters.descriptionOf(param));
       propsNode.set(param.getName(), paramSchemaNode);
@@ -140,6 +155,9 @@ public class DefaultMethodSchemaGenerator implements MethodSchemaGenerator {
     schemaNode.set(PROPERTIES_PROPERTY, propsNode);
     if (!requiredNode.isEmpty()) {
       schemaNode.set(REQUIRED_PROPERTY, requiredNode);
+    }
+    if (!definitions.isEmpty()) {
+      schemaNode.set(definitionsKeyword(), definitions);
     }
     return schemaNode;
   }
@@ -159,6 +177,21 @@ public class DefaultMethodSchemaGenerator implements MethodSchemaGenerator {
   @Override
   public ObjectNode generateSchema(Class<?> type) {
     return generator.generateSchema(type);
+  }
+
+  private String definitionsKeyword() {
+    return generator.getConfig().getKeyword(SchemaKeyword.TAG_DEFINITIONS);
+  }
+
+  /**
+   * Keeps a parameter's full generic type (so {@code List<Item>} describes its elements) unless it
+   * still mentions type variables, in which case it falls back to the erased type.
+   */
+  private Type resolveType(Type genericType, Class<?> assigningType) {
+    if (TypeUtils.containsTypeVariables(genericType)) {
+      return getRawType(genericType, assigningType);
+    }
+    return genericType;
   }
 
   private Class<?> getRawType(Type genericType, Class<?> assigningType) {

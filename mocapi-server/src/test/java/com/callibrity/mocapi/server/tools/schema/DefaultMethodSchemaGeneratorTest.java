@@ -23,11 +23,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -95,6 +97,52 @@ class DefaultMethodSchemaGeneratorTest {
         @Schema(description = "required name") String name,
         @Schema(description = "optional nickname") @Nullable String nickname) {
       return nickname == null ? name : name + " (" + nickname + ")";
+    }
+  }
+
+  record Money(long cents) {}
+
+  record Pair(Money a, Money b) {}
+
+  record Item(String name) {}
+
+  static class ToolWithRepeatedTypeRecordParam {
+    public String doWork(@McpToolParams Pair params) {
+      return params.toString();
+    }
+  }
+
+  static class ToolWithRepeatedTypeParameters {
+    public String doWork(Money a, Money b) {
+      return a.toString() + b;
+    }
+  }
+
+  static class ToolWithNestedRepeatedTypeParameter {
+    public String doWork(Pair pair) {
+      return pair.toString();
+    }
+  }
+
+  static class ToolWithGenericListParameter {
+    public int doWork(List<Item> items) {
+      return items.size();
+    }
+  }
+
+  private static void assertAllRefsResolve(JsonNode root, JsonNode node) {
+    if (node.isObject()) {
+      var ref = node.get("$ref");
+      if (ref != null) {
+        var pointer = ref.asString();
+        assertThat(pointer).startsWith("#");
+        assertThat(root.at(pointer.substring(1)).isMissingNode())
+            .as("$ref %s should resolve against the root schema", pointer)
+            .isFalse();
+      }
+      node.forEach(child -> assertAllRefsResolve(root, child));
+    } else if (node.isArray()) {
+      node.forEach(child -> assertAllRefsResolve(root, child));
     }
   }
 
@@ -200,10 +248,59 @@ class DefaultMethodSchemaGeneratorTest {
       assertThat(schema.get("$schema").asString()).contains("draft/2020-12");
       assertThat(schema.get("type").asString()).isEqualTo("object");
     }
+
+    @Test
+    void keeps_definitions_for_types_used_more_than_once() throws Exception {
+      var target = new ToolWithRepeatedTypeRecordParam();
+      Method method = ToolWithRepeatedTypeRecordParam.class.getMethod("doWork", Pair.class);
+
+      ObjectNode schema = generator.generateInputSchema(target, method);
+
+      assertThat(schema.get("properties").get("a").has("$ref")).isTrue();
+      assertAllRefsResolve(schema, schema);
+    }
   }
 
   @Nested
   class Generate_input_schema_from_parameters {
+
+    @Test
+    void keeps_definitions_for_types_shared_across_parameters() throws Exception {
+      var target = new ToolWithRepeatedTypeParameters();
+      Method method =
+          ToolWithRepeatedTypeParameters.class.getMethod("doWork", Money.class, Money.class);
+
+      ObjectNode schema = generator.generateInputSchema(target, method);
+
+      assertThat(
+              schema.at("/properties/a/properties/cents").isMissingNode()
+                  && schema.at("/properties/a/$ref").isMissingNode())
+          .as("parameter 'a' should describe Money inline or by reference")
+          .isFalse();
+      assertAllRefsResolve(schema, schema);
+    }
+
+    @Test
+    void keeps_definitions_for_types_repeated_inside_one_parameter() throws Exception {
+      var target = new ToolWithNestedRepeatedTypeParameter();
+      Method method = ToolWithNestedRepeatedTypeParameter.class.getMethod("doWork", Pair.class);
+
+      ObjectNode schema = generator.generateInputSchema(target, method);
+
+      assertThat(schema.at("/properties/pair/properties/a/$ref").isMissingNode()).isFalse();
+      assertAllRefsResolve(schema, schema);
+    }
+
+    @Test
+    void describes_element_type_of_generic_collection_parameter() throws Exception {
+      var target = new ToolWithGenericListParameter();
+      Method method = ToolWithGenericListParameter.class.getMethod("doWork", List.class);
+
+      ObjectNode schema = generator.generateInputSchema(target, method);
+
+      assertThat(schema.at("/properties/items/items/properties/name/type").asString())
+          .isEqualTo("string");
+    }
 
     @Test
     void excludes_nullable_parameter_from_required_array() throws Exception {

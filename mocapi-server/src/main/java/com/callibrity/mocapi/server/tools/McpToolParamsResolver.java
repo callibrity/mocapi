@@ -42,7 +42,7 @@ public class McpToolParamsResolver implements ParameterResolver<JsonNode> {
     if (!info.parameter().isAnnotationPresent(McpToolParams.class)) {
       return Optional.empty();
     }
-    ObjectReader reader = mapper.readerFor(info.resolvedType());
+    ObjectReader reader = mapper.readerFor(mapper.constructType(info.genericType()));
     String paramName = info.name();
     return Optional.of(
         arguments -> {
