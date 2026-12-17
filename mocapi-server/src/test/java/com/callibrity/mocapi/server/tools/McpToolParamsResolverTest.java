@@ -114,6 +114,7 @@ class McpToolParamsResolverTest {
     var info = mock(ParameterInfo.class);
     when(info.parameter()).thenReturn(param);
     doReturn(resolvedType).when(info).resolvedType();
+    doReturn(resolvedType).when(info).genericType();
     when(info.name()).thenReturn(param.getName());
     return info;
   }

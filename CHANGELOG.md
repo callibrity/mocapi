@@ -20,6 +20,22 @@ All notable changes to this project are documented in this file. The format is b
   Boot ever moves a referenced class again, and CI gained a `boot-next`
   leg running the full reactor against the newest Boot minor. Baseline
   unchanged (Spring Boot 4.0 line, now built against 4.0.7).
+- **Tool input schemas keep `$defs`.** When a type appeared more than once
+  in a tool's parameters (two `Money` fields, or a `Money` used by two
+  parameters), the generated input schema referenced `#/$defs/Money`
+  but dropped the `$defs` block, leaving dangling `$ref`s. Both the
+  record-parameter and the per-parameter paths now emit `$defs`, using
+  one schema builder across all parameters. Generic collection
+  parameters such as `List<Item>` now describe their element type.
+- **Generic tool parameters bind to their declared type.** A `List<Item>`
+  or `@McpToolParams Box<Item>` parameter received `LinkedHashMap`s
+  instead of `Item`s and failed with a `ClassCastException`. Arguments are
+  now deserialized into the parameter's full generic type.
+
+### Changed
+
+- **methodical 0.10.0 → 0.14.0, ripcurl 2.12.0 → 2.13.0** (Specular
+  0.6.0). Both carry the generic-type binding fix upstream.
 
 ## [1.3.0] - 2026-08-04
 
